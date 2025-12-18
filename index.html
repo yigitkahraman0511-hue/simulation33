@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Zirve Yarışı - Premier Lig Simülatörü</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0b0e11; color: #e0e0e0; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .container { width: 95%; max-width: 1100px; background: #1a1d21; padding: 25px; border-radius: 12px; border: 1px solid #333; }
+        .nav-buttons { margin-bottom: 25px; display: flex; gap: 10px; justify-content: center; }
+        button { padding: 12px 24px; font-size: 15px; cursor: pointer; border: none; border-radius: 6px; font-weight: 600; transition: 0.2s; }
+        .btn-blue { background: #3d195d; color: white; }
+        .btn-sim { background: #00ff85; color: #3d195d; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: center; border-bottom: 1px solid #2a2a2a; }
+        th { background: #25282c; color: #00ff85; font-size: 12px; }
+        .score-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 20px; }
+        .score-item { background: #25282c; padding: 8px; border-radius: 4px; font-size: 13px; border-left: 3px solid #00ff85; text-align: left; }
+        .top-four { background: rgba(0, 255, 133, 0.05); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 style="color: #00ff85; text-align: center;">🏆 Premier Lig - Zirve Yarışı</h1>
+        <div class="nav-buttons">
+            <button class="btn-blue" onclick="showPage('table-page')">Puan Durumu</button>
+            <button class="btn-blue" onclick="showPage('results-page')">Maç Detayları</button>
+            <button class="btn-sim" onclick="simulateLeague()">SEZONU SİMÜLE ET</button>
+        </div>
+
+        <div id="table-page">
+            <table id="league-table">
+                <thead>
+                    <tr><th>Sıra</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AG</th><th>YG</th><th>AV</th><th>P</th></tr>
+                </thead>
+                <tbody id="table-body"><tr><td colspan="10">Kanka, büyükler bu sefer hata yapmayacak gibi!</td></tr></tbody>
+            </table>
+        </div>
+
+        <div id="results-page" class="hidden">
+            <div id="score-details" class="score-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        const initialTeams = [
+            { name: "Man City", power: 95, bigSix: true }, { name: "Arsenal", power: 93, bigSix: true },
+            { name: "Liverpool", power: 92, bigSix: true }, { name: "Chelsea", power: 87, bigSix: true },
+            { name: "Tottenham", power: 85, bigSix: true }, { name: "Man United", power: 84, bigSix: true },
+            { name: "Aston Villa", power: 85, bigSix: false }, { name: "Newcastle", power: 83, bigSix: false },
+            { name: "Brighton", power: 81, bigSix: false }, { name: "West Ham", power: 79, bigSix: false },
+            { name: "Brentford", power: 77, bigSix: false }, { name: "Fulham", power: 77, bigSix: false },
+            { name: "Bournemouth", power: 76, bigSix: false }, { name: "Crystal Palace", power: 76, bigSix: false },
+            { name: "Wolves", power: 75, bigSix: false }, { name: "Everton", power: 74, bigSix: false },
+            { name: "Nottm Forest", power: 74, bigSix: false }, { name: "Leicester", power: 73, bigSix: false },
+            { name: "Ipswich", power: 71, bigSix: false }, { name: "Southampton", power: 71, bigSix: false }
+        ];
+
+        function showPage(pageId) {
+            document.getElementById('table-page').classList.add('hidden');
+            document.getElementById('results-page').classList.add('hidden');
+            document.getElementById(pageId).classList.remove('hidden');
+        }
+
+        function playMatch(t1, t2) {
+            const commonGoals = [0, 0, 1, 1, 1, 2, 2];
+            let s1 = commonGoals[Math.floor(Math.random() * commonGoals.length)];
+            let s2 = commonGoals[Math.floor(Math.random() * commonGoals.length)];
+
+            const powerDiff = t1.power - t2.power;
+
+            // BÜYÜK TAKIM KORUMASI: Büyük takım küçük takıma karşıysa yenilme şansını azalt.
+            if (t1.bigSix && !t2.bigSix && powerDiff > 5) {
+                if (s2 > s1) s2 = s1; // Küçük takım büyük takımdan fazla gol atarsa skoru eşitle (direnç)
+                if (Math.random() > 0.4) s1 += 1; // Büyük takıma gol atma şansı ver
+            }
+            if (t2.bigSix && !t1.bigSix && powerDiff < -5) {
+                if (s1 > s2) s1 = s2;
+                if (Math.random() > 0.4) s2 += 1;
+            }
+
+            // Skor Realizmi (Max 3-2 gibi)
+            if (s1 > 3) s1 = 3;
+            if (s2 > 3) s2 = 3;
+
+            return { s1, s2 };
+        }
+
+        function simulateLeague() {
+            let table = initialTeams.map(t => ({ ...t, g:0, b:0, m:0, ag:0, yg:0, pts:0, o:0 }));
+            let matches = [];
+
+            for (let i = 0; i < table.length; i++) {
+                for (let j = 0; j < table.length; j++) {
+                    if (i === j) continue;
+                    let res = playMatch(table[i], table[j]);
+                    matches.push(`<div class="score-item">${table[i].name} <b>${res.s1}-${res.s2}</b> ${table[j].name}</div>`);
+                    table[i].o++; table[j].o++;
+                    table[i].ag += res.s1; table[i].yg += res.s2;
+                    table[j].ag += res.s2; table[j].yg += res.s1;
+                    if (res.s1 > res.s2) { table[i].pts += 3; table[i].g++; table[j].m++; }
+                    else if (res.s1 < res.s2) { table[j].pts += 3; table[j].g++; table[i].m++; }
+                    else { table[i].pts += 1; table[j].pts += 1; table[i].b++; table[j].b++; }
+                }
+            }
+            table.sort((a, b) => b.pts - a.pts || (b.ag - b.yg) - (a.ag - a.yg));
+            updateUI(table, matches);
+        }
+
+        function updateUI(table, matches) {
+            let html = "";
+            table.forEach((t, i) => {
+                let rowClass = i < 4 ? "class='top-four'" : "";
+                html += `<tr ${rowClass}><td>${i+1}</td><td>${t.name}</td><td>${t.o}</td><td>${t.g}</td><td>${t.b}</td><td>${t.m}</td><td>${t.ag}</td><td>${t.yg}</td><td>${t.ag-t.yg}</td><td><b>${t.pts}</b></td></tr>`;
+            });
+            document.getElementById('table-body').innerHTML = html;
+            document.getElementById('score-details').innerHTML = matches.join("");
+            alert("Zirve yarışı tamam! Büyükler yerini korudu mu?");
+        }
+    </script>
+</body>
+</html>
+
